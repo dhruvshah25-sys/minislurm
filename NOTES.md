@@ -32,7 +32,7 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
 - Units of `ru_maxrss` on Linux:
 
 #Date    #Learning
-20/11/26 I got to know first time what a fork is, nothing but a running process.
+20/11/26 I got to know first time what a fork is, nothing but a function that creates new process.
          Then I learned about fork() a syscall, thorugh which I can create a child process,
          which is the exact copy of parent process, like everything from parent it's memory,
          and execution state.
@@ -40,4 +40,6 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          it output in the buffer, it prints to the screen once '/n' hits, and in the file
          when buffer gets full/ program returns. So how while copying in the file using > out.txt
          prints "before twice" instead of once, due to buffer and fork concept.
-         
+1/12/26  exec() replaces the child's program with ls -l; the child never returns from execvp if it succeeds.
+        waitpid() makes the parent sleep until the child finishes and collects its exit status, so the parent doesn't continue too early.
+        Both processes run everything after fork() unless I split them with if (pid == 0), so the child must call execvp and the parent must wait.
