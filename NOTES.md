@@ -41,5 +41,6 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          when buffer gets full/ program returns. So how while copying in the file using > out.txt
          prints "before twice" instead of once, due to buffer and fork concept.
 1/12/26  exec() replaces the child's program with ls -l; the child never returns from execvp if it succeeds.
-        waitpid() makes the parent sleep until the child finishes and collects its exit status, so the parent doesn't continue too early.
-        Both processes run everything after fork() unless I split them with if (pid == 0), so the child must call execvp and the parent must wait.
+         waitpid() makes the parent sleep until the child finishes and collects its exit status, so the parent doesn't continue too early.
+         Both processes run everything after fork() unless I split them with if (pid == 0), so the child must call execvp and the parent  must wait.
+02/12/26 waitpid() gives the child's status; WIFEXITED says it ended normally and WEXITSTATUS gives its exit code (ls /  nonexistent     returns 2).Week 1 done. NEXT: M2 msrun, starting with a simple version that runs one command.
