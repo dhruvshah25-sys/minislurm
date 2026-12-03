@@ -141,17 +141,34 @@ int main(int argc, char** argv) {
 
     // ---------- TODO 4: fork ----------
     // Child:
+    double start=now();
+    pid_t pid=fork();
+    if(pid==-1)
+    {
+        perror("Child not created!\n");
+        return 1;
+    }
+
     //   - setpgid(0,0): become leader of a new process group
     //   - reset the handlers to SIG_DFL and restore the old signal mask
     //     Q: which of these survive execve and which don't? (signal(7))
     //   - dup2 the output fd onto 1 and 2
     //   - execvp; if it returns, print why and _exit(127)
+    if(pid==0)
+    {
+        execvp(job_argv[0],job_argv);
+        perror("Execvp not executed properly!");
+         _exit(127);
+    }
+    
+
     //     Q: why _exit and not exit in the child? (C++ twist: what would
     //        exit() do with static destructors the parent also owns?)
+
     // Parent:
     //   - also call setpgid(pid, pid)   Q: why do BOTH sides call it?
     //   - start the clock, arm alarm(time_limit) if set
-
+    
     // ---------- TODO 5: the wait loop ----------
     // Loop:
     //   - wait4(pid, &status, WNOHANG, &ru): if the child is done, break
@@ -164,10 +181,25 @@ int main(int argc, char** argv) {
 
     // ---------- TODO 6: decode status and report ----------
     // WIFEXITED/WEXITSTATUS -> code, WIFSIGNALED/WTERMSIG -> signal.
+    int status;
+    waitpid(pid,&status,0);
+    if(WIFEXITED(status))
+    {
+        printf("msrun: state = COMPLETED exit = %d\n",WEXITSTATUS(status));
+    }
+    else printf("FAILED!!\n");
+    if(WIFSIGNALED(status))
+    {
+        printf("signal: %d killed the child\n",WTERMSIG(status));
+
+    }
+    else printf("The child was not killed by signal!\n");
     // State: TIMEOUT or CANCELLED if you forced it, else COMPLETED if
     // code==0 && signal==0, else FAILED. maxrss_kb = ru.ru_maxrss.
     // Return 0 for COMPLETED, 1 otherwise.
-
-    report("FAILED", 0, 0, now() * 0, 0);  // placeholder - delete me
-    return 1;
+    int code=0;
+    if(WIFEXITED(status)) code=WEXITSTATUS(status);
+    const char* state=(code==0)?"COMPLETED":"FAILED";
+    report(state, code, 0,now()-start, 0);  // placeholder - delete me
+    return code==0?0:1;
 }
