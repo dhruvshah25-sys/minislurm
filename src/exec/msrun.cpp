@@ -181,25 +181,17 @@ int main(int argc, char** argv) {
 
     // ---------- TODO 6: decode status and report ----------
     // WIFEXITED/WEXITSTATUS -> code, WIFSIGNALED/WTERMSIG -> signal.
-    int status;
-    waitpid(pid,&status,0);
-    if(WIFEXITED(status))
-    {
-        printf("msrun: state = COMPLETED exit = %d\n",WEXITSTATUS(status));
-    }
-    else printf("FAILED!!\n");
-    if(WIFSIGNALED(status))
-    {
-        printf("signal: %d killed the child\n",WTERMSIG(status));
+int status;
+waitpid(pid, &status, 0);
+double elapsed = now() - start;
 
-    }
-    else printf("The child was not killed by signal!\n");
-    // State: TIMEOUT or CANCELLED if you forced it, else COMPLETED if
-    // code==0 && signal==0, else FAILED. maxrss_kb = ru.ru_maxrss.
-    // Return 0 for COMPLETED, 1 otherwise.
-    int code=0;
-    if(WIFEXITED(status)) code=WEXITSTATUS(status);
-    const char* state=(code==0)?"COMPLETED":"FAILED";
-    report(state, code, 0,now()-start, 0);  // placeholder - delete me
-    return code==0?0:1;
+int code = 0;
+int sig = 0;
+if (WIFEXITED(status)) code = WEXITSTATUS(status);
+if (WIFSIGNALED(status)) sig = WTERMSIG(status);
+
+bool ok = (code == 0 && sig == 0);
+const char* state = ok ? "COMPLETED" : "FAILED";
+report(state, code, sig, elapsed, 0);
+return ok ? 0 : 1;
 }

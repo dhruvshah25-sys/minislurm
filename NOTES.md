@@ -43,4 +43,10 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
 1/12/26  exec() replaces the child's program with ls -l; the child never returns from execvp if it succeeds.
          waitpid() makes the parent sleep until the child finishes and collects its exit status, so the parent doesn't continue too early.
          Both processes run everything after fork() unless I split them with if (pid == 0), so the child must call execvp and the parent  must wait.
-02/12/26 waitpid() gives the child's status; WIFEXITED says it ended normally and WEXITSTATUS gives its exit code (ls /  nonexistent     returns 2).Week 1 done. NEXT: M2 msrun, starting with a simple version that runs one command.
+02/12/26 waitpid() gives the child's status; WIFEXITED says it ended normally and WEXITSTATUS gives its exit code 
+         (ls /nonexistent returns 2). Week 1 done. NEXT: M2 msrun, starting with a simple version that runs one command.
+03/12/26 We printed the entire child's execution output in one line, i.e it's exit status, the process successfully
+         completed or not i.e status, using WEXITSTATUS(status), and finally the elapsed time using now(), which will calculate
+         the total time it took for child to finish it's process.
+04/12/26 msrun reports the killing signal with WTERMSIG. A job killed by pkill shows exit=0:15 (SIGTERM). Next the time limit(--time)
+         which needs alarm() and a signal handler.
