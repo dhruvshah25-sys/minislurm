@@ -132,6 +132,15 @@ int main(int argc, char** argv) {
     //     msrun: cannot open output '<path>': <strerror>
     // then report("FAILED", 1, 0, 0, 0) and return 1. No job is started.
     // Q: why is O_CLOEXEC a good idea on this fd?
+    UniqueFd out;
+if (output) {
+    out = UniqueFd(open(output, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644));
+    if (!out) {
+        std::fprintf(stderr, "msrun: cannot open output '%s': %s\n", output, std::strerror(errno));
+        report("FAILED", 1, 0, 0, 0);
+        return 1;
+    }
+}
 
     // ---------- TODO 3: install handlers and BLOCK the signals ----------
     // Use sigaction, not signal(). Block SIGCHLD/SIGALRM/SIGINT/SIGTERM
@@ -156,6 +165,10 @@ int main(int argc, char** argv) {
     //   - execvp; if it returns, print why and _exit(127)
     if(pid==0)
     {
+            if (out) {
+        dup2(out.get(), 1);
+        dup2(out.get(), 2);
+    }
         execvp(job_argv[0],job_argv);
         perror("Execvp not executed properly!");
          _exit(127);
