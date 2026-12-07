@@ -95,7 +95,7 @@ private:
 // C++20 note: `a = b = 0;` and `flag++` on volatiles are deprecated
 // (-Wvolatile). Write one plain assignment per flag.
 volatile std::sig_atomic_t got_chld = 0, got_alrm = 0, got_cancel = 0;
-// void on_chld(int) { ... }
+void on_alrm(int) { got_alrm = 1; }
 
 }  // namespace
 
@@ -157,6 +157,7 @@ if (output) {
         perror("Child not created!\n");
         return 1;
     }
+  
 
     //   - setpgid(0,0): become leader of a new process group
     //   - reset the handlers to SIG_DFL and restore the old signal mask
@@ -173,7 +174,11 @@ if (output) {
         perror("Execvp not executed properly!");
          _exit(127);
     }
-    
+      struct sigaction sa{};
+sa.sa_handler = on_alrm;
+sigemptyset(&sa.sa_mask);
+sigaction(SIGALRM, &sa, nullptr);
+if (time_limit > 0) alarm(static_cast<unsigned>(time_limit));
 
     //     Q: why _exit and not exit in the child? (C++ twist: what would
     //        exit() do with static destructors the parent also owns?)

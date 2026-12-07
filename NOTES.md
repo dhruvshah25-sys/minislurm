@@ -50,4 +50,7 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          the total time it took for child to finish it's process.
 04/12/26 msrun reports the killing signal with WTERMSIG. A job killed by pkill shows exit=0:15 (SIGTERM). Next the time limit(--time)
          which needs alarm() and a signal handler.
-05/12/26 msrun --output: open the file with O_CLOEXEC, then dup2 it onto stdout and stderr in the child before execvp. Same idea as bash's > out.txt. NEXT: the time limit (--time), with alarm() and signal handlers.
+05/12/26 msrun --output: open the file with O_CLOEXEC, then dup2 it onto stdout and stderr in the child before execvp. Same idea as bash's > out.
+         txt. NEXT: the time limit (--time), with alarm() and signal handlers.
+07/12/26 msrun --time step 1: SIGALRM handler sets got_alrm, and alarm(time_limit) is armed in the parent only. Lesson: code after fork runs in  
+         both processes, and alarms survive execvp, so the child would have been killed by SIGALRM. NEXT: step 2, make the wait loop react to got_alrm with sigsuspend.
