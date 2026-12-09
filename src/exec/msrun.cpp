@@ -96,6 +96,7 @@ private:
 // (-Wvolatile). Write one plain assignment per flag.
 volatile std::sig_atomic_t got_chld = 0, got_alrm = 0, got_cancel = 0;
 void on_alrm(int) { got_alrm = 1; }
+void on_chld(int) { got_chld = 1; }
 
 }  // namespace
 
@@ -178,6 +179,8 @@ if (output) {
 sa.sa_handler = on_alrm;
 sigemptyset(&sa.sa_mask);
 sigaction(SIGALRM, &sa, nullptr);
+sa.sa_handler = on_chld;
+sigaction(SIGCHLD, &sa, nullptr);
 if (time_limit > 0) alarm(static_cast<unsigned>(time_limit));
 
     //     Q: why _exit and not exit in the child? (C++ twist: what would
@@ -199,8 +202,23 @@ if (time_limit > 0) alarm(static_cast<unsigned>(time_limit));
 
     // ---------- TODO 6: decode status and report ----------
     // WIFEXITED/WEXITSTATUS -> code, WIFSIGNALED/WTERMSIG -> signal.
-int status;
-waitpid(pid, &status, 0);
+sigset_t block, old;
+sigemptyset(&block);
+sigaddset(&block, SIGALRM);
+sigaddset(&block, SIGCHLD);
+sigprocmask(SIG_BLOCK, &block, &old);
+
+const char* forced = nullptr;
+int status = 0;
+for (;;) {
+    if (waitpid(pid, &status, WNOHANG) == pid) break;
+    if (got_alrm && !forced) {
+        forced = "TIMEOUT";
+        kill(pid, SIGTERM);
+    }
+    sigsuspend(&old);
+}
+
 double elapsed = now() - start;
 
 int code = 0;
@@ -209,7 +227,7 @@ if (WIFEXITED(status)) code = WEXITSTATUS(status);
 if (WIFSIGNALED(status)) sig = WTERMSIG(status);
 
 bool ok = (code == 0 && sig == 0);
-const char* state = ok ? "COMPLETED" : "FAILED";
+const char* state = forced ? forced : (ok ? "COMPLETED" : "FAILED");
 report(state, code, sig, elapsed, 0);
-return ok ? 0 : 1;
+return (ok && !forced) ? 0 : 1;
 }

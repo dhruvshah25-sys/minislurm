@@ -54,3 +54,5 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          txt. NEXT: the time limit (--time), with alarm() and signal handlers.
 07/12/26 msrun --time step 1: SIGALRM handler sets got_alrm, and alarm(time_limit) is armed in the parent only. Lesson: code after fork runs in  
          both processes, and alarms survive execvp, so the child would have been killed by SIGALRM. NEXT: step 2, make the wait loop react to got_alrm with sigsuspend.
+09/12/26 msrun --time step 2: parent blocks SIGALRM and SIGCHLD, then loops with waitpid(WNOHANG) and sigsuspend.
+         On alarm it marks TIMEOUT and sends SIGTERM. Blocking closes the race between checking a flag and sleeping. A SIGCHLD handler is needed, or sigsuspend would sleep until the alarm. NEXT: step 3, SIGKILL after --kill-wait if the job ignores SIGTERM.
