@@ -56,3 +56,4 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          both processes, and alarms survive execvp, so the child would have been killed by SIGALRM. NEXT: step 2, make the wait loop react to got_alrm with sigsuspend.
 09/12/26 msrun --time step 2: parent blocks SIGALRM and SIGCHLD, then loops with waitpid(WNOHANG) and sigsuspend.
          On alarm it marks TIMEOUT and sends SIGTERM. Blocking closes the race between checking a flag and sleeping. A SIGCHLD handler is needed, or sigsuspend would sleep until the alarm. NEXT: step 3, SIGKILL after --kill-wait if the job ignores SIGTERM.
+10/12/26 msrun --time step 3: after SIGTERM, arm alarm (kill_wait). A second alarm sends SIGKILL. alarm(0) after the loop cancels the timer. Found: a job's children survive when only the parent is killed. Fix with process groups (setpgid, kill(-pid)). NEXT: process groups.

@@ -212,12 +212,19 @@ const char* forced = nullptr;
 int status = 0;
 for (;;) {
     if (waitpid(pid, &status, WNOHANG) == pid) break;
-    if (got_alrm && !forced) {
-        forced = "TIMEOUT";
-        kill(pid, SIGTERM);
+    if (got_alrm) {
+        got_alrm = 0;
+        if (!forced) {
+            forced = "TIMEOUT";
+            kill(pid, SIGTERM);
+            alarm(static_cast<unsigned>(kill_wait));
+        } else {
+            kill(pid, SIGKILL);
+        }
     }
     sigsuspend(&old);
 }
+alarm(0);
 
 double elapsed = now() - start;
 
