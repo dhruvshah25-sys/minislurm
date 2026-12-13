@@ -167,6 +167,7 @@ if (output) {
     //   - execvp; if it returns, print why and _exit(127)
     if(pid==0)
     {
+        setpgid(0,0);
             if (out) {
         dup2(out.get(), 1);
         dup2(out.get(), 2);
@@ -175,6 +176,7 @@ if (output) {
         perror("Execvp not executed properly!");
          _exit(127);
     }
+    setpgid(pid, pid);
       struct sigaction sa{};
 sa.sa_handler = on_alrm;
 sigemptyset(&sa.sa_mask);
@@ -216,16 +218,16 @@ for (;;) {
         got_alrm = 0;
         if (!forced) {
             forced = "TIMEOUT";
-            kill(pid, SIGTERM);
+            kill(-pid, SIGTERM);
             alarm(static_cast<unsigned>(kill_wait));
         } else {
-            kill(pid, SIGKILL);
+            kill(-pid, SIGKILL);
         }
     }
     sigsuspend(&old);
 }
 alarm(0);
-
+kill(-pid, SIGKILL);
 double elapsed = now() - start;
 
 int code = 0;

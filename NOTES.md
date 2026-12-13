@@ -40,7 +40,7 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          it output in the buffer, it prints to the screen once '/n' hits, and in the file
          when buffer gets full/ program returns. So how while copying in the file using > out.txt
          prints "before twice" instead of once, due to buffer and fork concept.
-1/12/26  exec() replaces the child's program with ls -l; the child never returns from execvp if it succeeds.
+1/12/26  exec() replaces the child's program with ls -l; the child never returns from execvp even if it succeeds.
          waitpid() makes the parent sleep until the child finishes and collects its exit status, so the parent doesn't continue too early.
          Both processes run everything after fork() unless I split them with if (pid == 0), so the child must call execvp and the parent  must wait.
 02/12/26 waitpid() gives the child's status; WIFEXITED says it ended normally and WEXITSTATUS gives its exit code 
@@ -56,4 +56,10 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          both processes, and alarms survive execvp, so the child would have been killed by SIGALRM. NEXT: step 2, make the wait loop react to got_alrm with sigsuspend.
 09/12/26 msrun --time step 2: parent blocks SIGALRM and SIGCHLD, then loops with waitpid(WNOHANG) and sigsuspend.
          On alarm it marks TIMEOUT and sends SIGTERM. Blocking closes the race between checking a flag and sleeping. A SIGCHLD handler is needed, or sigsuspend would sleep until the alarm. NEXT: step 3, SIGKILL after --kill-wait if the job ignores SIGTERM.
-10/12/26 msrun --time step 3: after SIGTERM, arm alarm (kill_wait). A second alarm sends SIGKILL. alarm(0) after the loop cancels the timer. Found: a job's children survive when only the parent is killed. Fix with process groups (setpgid, kill(-pid)). NEXT: process groups.
+11/12/26 msrun --time step 3: after SIGTERM, arm alarm (kill_wait). A second alarm sends SIGKILL. alarm(0) after the loop cancels the timer. 
+         Found: a job's children survive when only the parent is killed. Fix with process groups (setpgid, kill(-pid)). NEXT: process groups.
+13/12/26 msrun process groups: child calls setpgid(0,0) before exec, parent calls setpgid(pid,pid), and every kill
+         uses -pid so the whole job tree gets the signal. Found: setpgid from both sides avoids a race where the parent signals before the child has set its group. NEXT: check the m2-test results, then the output and MaxRSS fields.
+
+
+
