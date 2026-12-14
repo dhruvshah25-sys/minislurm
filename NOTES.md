@@ -60,6 +60,6 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          Found: a job's children survive when only the parent is killed. Fix with process groups (setpgid, kill(-pid)). NEXT: process groups.
 13/12/26 msrun process groups: child calls setpgid(0,0) before exec, parent calls setpgid(pid,pid), and every kill
          uses -pid so the whole job tree gets the signal. Found: setpgid from both sides avoids a race where the parent signals before the child has set its group. NEXT: check the m2-test results, then the output and MaxRSS fields.
-
-
+14/12/26 msrun MaxRSS: switched waitpid to wait4, which also fills in rusage. ru_maxrss is the job's peak resident memory, in KB on Linux.
+         Checked with python3 allocating 200 MB. NEXT: work through the m2-test failures one by one.
 

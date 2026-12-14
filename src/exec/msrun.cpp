@@ -211,9 +211,10 @@ sigaddset(&block, SIGCHLD);
 sigprocmask(SIG_BLOCK, &block, &old);
 
 const char* forced = nullptr;
+rusage ru{};
 int status = 0;
 for (;;) {
-    if (waitpid(pid, &status, WNOHANG) == pid) break;
+    if (wait4(pid, &status, WNOHANG, &ru) == pid) break;
     if (got_alrm) {
         got_alrm = 0;
         if (!forced) {
@@ -237,6 +238,6 @@ if (WIFSIGNALED(status)) sig = WTERMSIG(status);
 
 bool ok = (code == 0 && sig == 0);
 const char* state = forced ? forced : (ok ? "COMPLETED" : "FAILED");
-report(state, code, sig, elapsed, 0);
+report(state, code, sig, elapsed, ru.ru_maxrss);
 return (ok && !forced) ? 0 : 1;
 }
