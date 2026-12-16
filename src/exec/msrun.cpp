@@ -97,7 +97,7 @@ private:
 volatile std::sig_atomic_t got_chld = 0, got_alrm = 0, got_cancel = 0;
 void on_alrm(int) { got_alrm = 1; }
 void on_chld(int) { got_chld = 1; }
-
+void on_cancel(int) { got_cancel = 1; }
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -183,6 +183,9 @@ sigemptyset(&sa.sa_mask);
 sigaction(SIGALRM, &sa, nullptr);
 sa.sa_handler = on_chld;
 sigaction(SIGCHLD, &sa, nullptr);
+sa.sa_handler = on_cancel;
+sigaction(SIGINT, &sa, nullptr);
+sigaction(SIGTERM, &sa, nullptr);
 if (time_limit > 0) alarm(static_cast<unsigned>(time_limit));
 
     //     Q: why _exit and not exit in the child? (C++ twist: what would
@@ -208,6 +211,8 @@ sigset_t block, old;
 sigemptyset(&block);
 sigaddset(&block, SIGALRM);
 sigaddset(&block, SIGCHLD);
+sigaddset(&block, SIGINT);
+sigaddset(&block, SIGTERM);
 sigprocmask(SIG_BLOCK, &block, &old);
 
 const char* forced = nullptr;
@@ -224,6 +229,16 @@ for (;;) {
         } else {
             kill(-pid, SIGKILL);
         }
+        if (got_cancel) {
+    got_cancel = 0;
+    if (!forced) {
+        forced = "CANCELLED";
+        kill(-pid, SIGTERM);
+        alarm(static_cast<unsigned>(kill_wait));
+    } else {
+        kill(-pid, SIGKILL);
+    }
+}
     }
     sigsuspend(&old);
 }

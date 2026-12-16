@@ -62,4 +62,10 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
          uses -pid so the whole job tree gets the signal. Found: setpgid from both sides avoids a race where the parent signals before the child has set its group. NEXT: check the m2-test results, then the output and MaxRSS fields.
 14/12/26 msrun MaxRSS: switched waitpid to wait4, which also fills in rusage. ru_maxrss is the job's peak resident memory, in KB on Linux.
          Checked with python3 allocating 200 MB. NEXT: work through the m2-test failures one by one.
+16/12/26 - msrun: SIGTERM/SIGINT to msrun = CANCELLED (test 11)
+- msrun had no handler for SIGTERM, so the default action killed it before it printed the final line
+- fix: catch SIGINT/SIGTERM with on_cancel (sets got_cancel), block them with the other signals
+- in the wait loop, a cancel works like a timeout: state CANCELLED, SIGTERM the group, SIGKILL after kill-wait
+- expected m2-test: passed 12, failed 0, expected-fail 1
+- lesson: a background child that keeps the pipe open can make a pipeline wait forever
 
