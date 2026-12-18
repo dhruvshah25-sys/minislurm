@@ -229,16 +229,16 @@ for (;;) {
         } else {
             kill(-pid, SIGKILL);
         }
-        if (got_cancel) {
-    got_cancel = 0;
-    if (!forced) {
-        forced = "CANCELLED";
-        kill(-pid, SIGTERM);
-        alarm(static_cast<unsigned>(kill_wait));
-    } else {
-        kill(-pid, SIGKILL);
     }
-}
+    if (got_cancel) {
+        got_cancel = 0;
+        if (!forced) {
+            forced = "CANCELLED";
+            kill(-pid, SIGTERM);
+            alarm(static_cast<unsigned>(kill_wait));
+        } else {
+            kill(-pid, SIGKILL);
+        }
     }
     sigsuspend(&old);
 }

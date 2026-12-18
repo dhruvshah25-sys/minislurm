@@ -68,4 +68,8 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
 - in the wait loop, a cancel works like a timeout: state CANCELLED, SIGTERM the group, SIGKILL after kill-wait
 - expected m2-test: passed 12, failed 0, expected-fail 1
 - lesson: a background child that keeps the pipe open can make a pipeline wait forever
+18/12/26 - msrun: cancel check was inside the alarm branch
+- got_cancel was only read when got_alrm was also set, so SIGTERM to msrun was ignored and the job ran to the end (elapsed=30.00s, COMPLETED)
+- fix: check got_cancel at loop level, next to got_alrm
+- lesson: each flag needs its own check in the loop, not nested inside another one
 
