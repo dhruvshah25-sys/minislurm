@@ -31,6 +31,14 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
 - What does `kill(-pid, sig)` do?
 - Units of `ru_maxrss` on Linux:
 
+
+## M2 answers
+1. execvp keeps the blocked signal mask, the process group, and open file descriptors (unless O_CLOEXEC). Caught handlers reset to default; ignored signals stay ignored.
+2. exit() flushes stdio buffers and runs cleanup. After fork, the child has a copy of the parent's unflushed output, so exit() would print it twice. _exit() ends the process immediately without that.
+3. O_CLOEXEC closes the fd automatically at execvp, so the job never sees it. Without it, the job would inherit the output file.
+4. kill(-pid, sig) sends the signal to every process in the group whose ID is pid. setpgid(pid, pid) makes the group ID equal the child's PID.
+5. ru_maxrss is a field in struct rusage, filled in by wait4. On Linux it is in kilobytes and is the peak RAM (resident memory) the process used.
+
 #Date    #Learning
 20/11/26 I got to know first time what a fork is, nothing but a function that creates new process.
          Then I learned about fork() a syscall, thorugh which I can create a child process,
