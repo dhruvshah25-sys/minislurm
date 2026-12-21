@@ -35,6 +35,8 @@ target_link_libraries(msprio-demo PRIVATE msl_sched)
 
 # M2: the job runner (slurmstepd-lite). Skeleton with TODOs, you write it.
 add_executable(msrun src/exec/msrun.cpp)
+add_executable(mslurmctld src/ctl/mslurmctld.cpp)
+add_executable(mscli src/ctl/mscli.cpp)
 
 # `cmake --build build --target m2-test` runs the shell tests against msrun.
 # Not part of ctest yet: they fail until the TODOs are done.

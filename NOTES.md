@@ -39,6 +39,12 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
 4. kill(-pid, sig) sends the signal to every process in the group whose ID is pid. setpgid(pid, pid) makes the group ID equal the child's PID.
 5. ru_maxrss is a field in struct rusage, filled in by wait4. On Linux it is in kilobytes and is the peak RAM (resident memory) the process used.
 
+## M3 step 1: daemon answers PING over a Unix socket
+- mslurmctld is a long-running server; mscli is a short-lived client
+- socket -> bind -> listen -> accept -> read -> write -> close
+- the socket is a file path (/tmp/minislurm.sock), so it only works on this machine
+- client gets "connect: No such file or directory" when the daemon is not running
+
 #Date    #Learning
 20/11/26 I got to know first time what a fork is, nothing but a function that creates new process.
          Then I learned about fork() a syscall, thorugh which I can create a child process,
