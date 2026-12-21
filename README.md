@@ -1,87 +1,59 @@
 # minislurm
 
-A small cluster workload manager written from scratch in **C++20**. It's
-modelled on the real SPIT GPU cluster (`hpc.spit.ac.in`: Slurm 22.05, Fair
-Tree FairShare, MAX_TRES billing, cgroup v2, 2× EPYC 9554, 2× RTX 6000 Ada).
+A workload manager for compute clusters, written from scratch in C++20.
 
-The goal isn't to replace Slurm. The goal is that by the end, **every box in
-the cluster architecture diagram is something you've built a small version
-of yourself.** Then running the real cluster stops being "follow the KT doc"
-and becomes "I know why it does that."
+minislurm takes jobs from users, decides when and where they run, and enforces
+their limits: time, memory, and GPUs. It's modelled on Slurm, the scheduler
+that runs many university and research clusters, and it's built one piece at
+a time so that every part can be understood.
 
-```
- msbatch / msqueue / msprio / msshare / mssacct   (CLI, like sbatch/squeue/sprio/sshare/sacct)
-                │  socket + HMAC auth (like munge)
-          mslurmctld ── scheduler: Fair Tree, decay, MAX_TRES billing, backfill
-                │         └─ accounting DB (SQLite, like slurmdbd + MariaDB)
-           node daemon ── prolog / epilog, GPU ACLs, eBPF device filter
-                │
-           msrun ── job step (like slurmstepd): fork/exec, cgroups v2, limits
-                │
-          /metrics ── Prometheus exporter + NVML GPU stats
-```
+## What it does
 
-## Status
+- **Accepts jobs** from a command-line tool and queues them.
+- **Decides who runs next** using fair-share priority: users who have used
+  less of the cluster recently get served first, and usage decays over time.
+- **Runs each job** in its own process group, with its output redirected to a
+  file, a time limit, and a clean way to cancel it.
+- **Isolates jobs** with Linux cgroups v2, so one job can't take over the
+  machine's CPU or memory.
+- **Tracks accounting**: who ran what, for how long, and how much of each
+  resource they used.
+- **Controls GPU access** so each job sees only the GPUs it was given.
+- **Exports metrics** for Prometheus and can simulate scheduling decisions
+  before they go live.
 
-| | |
-|---|---|
-| M0 recon | `recon/observe.sh` ready; run it on the cluster |
-| **M1 priority engine** | ✅ built: `src/sched/`, 20 tests reproduce live `sprio`/`sshare`/billing |
-| **M2 msrun** | ⏭ skeleton with 6 TODOs in `src/exec/msrun.cpp`, 13 tests waiting |
-| M3–M10 | see [ROADMAP.md](ROADMAP.md) |
+## Milestones
+
+| | Milestone | What it adds |
+|---|---|---|
+| M0 | Reconnaissance | Read-only survey of a real cluster's scheduling setup |
+| M1 | Priority engine | Fair-share math, usage decay, multifactor priority |
+| M2 | Job runner | Runs one job: process groups, output, time limits, cancel, memory report |
+| M3 | Controller and CLI | A long-running controller and a client that talk over sockets |
+| M4 | Allocation and backfill | Places jobs on nodes and fills gaps in the schedule |
+| M5 | Resource isolation | Enforces CPU and memory limits with cgroups v2 |
+| M6 | Accounting and hooks | Records job history and runs prolog and epilog scripts |
+| M7 | GPU isolation | Restricts device access per job with eBPF |
+| M8 | GPU and NUMA | Runs CUDA jobs and places them with NUMA awareness |
+| M9 | Metrics and simulation | Prometheus exporter and a shadow-mode scheduler simulator |
+| M10 | Multi-node | Runs the controller and node daemons across several machines |
 
 ## Build
 
 ```bash
 cmake -S . -B build && cmake --build build -j
-./build/msl_tests                     # M1: 20 tests
-./build/msprio-demo                   # M1: sshare -l / sprio -l / billing views
-cmake --build build --target m2-test  # M2: fails until you finish the TODOs
+./build/msl_tests      # unit tests for the priority engine
 ```
 
-Debug builds use AddressSanitizer + UBSan (`-DMSL_SANITIZE=OFF` to turn off).
-Needs g++ ≥ 11 or clang ≥ 14, CMake ≥ 3.20, bash, and python3 for one test.
+Needs g++ 11+ or clang 14+, CMake 3.20+, and Linux. Debug builds use
+AddressSanitizer and UBSan.
 
-## Layout
+## Design choices
 
-```
-recon/observe.sh   M0: read-only cluster recon (raw/ stays on server, anon/ leaves)
-src/sched/         M1: billing, decay, Fair Tree, multifactor priority (pure math)
-src/exec/          M2: msrun, the job runner you write
-tools/             msprio-demo + the reconstructed spit-hpc association tree
-tests/             a tiny test framework, unit tests, the msrun shell tests, priority vectors
-NOTES.md           your lab notebook: questions per milestone
-ROADMAP.md         M0–M10
-```
-
-## Ground rules (read these twice)
-
-1. **Never run minislurm daemons as root on hpc.spit.ac.in.** Build and break
-   things on your own Linux VM. On the real cluster you only *observe*,
-   using `recon/observe.sh`, which is read-only.
-2. Never touch `/dev/watchdog*` on the cluster: it reboots the box 10
-   minutes later.
-3. Job history and `sshare` output are other students' data. Only the
-   anonymised folder leaves the server.
-4. Before you ever run something of yours on the real box, get Varun's or
-   Dr. Kalbande's OK, and use a maintenance reservation.
-
-## Dev setup
-
-- M1–M4: any Linux (a VM, WSL2, or a dual boot).
-- M5 onward: a Linux VM where you're root, with cgroup v2. Rocky Linux 9
-  matches the cluster: `stat -fc %T /sys/fs/cgroup` should print `cgroup2fs`.
-- M8: CUDA work runs on the real GPUs as a **normal user job** (`sbatch`), like any other student.
-
-## Why C++ and not C
-
-Slurm itself is C, and the kernel interface is C (syscalls take `int` and
-`char*`), so minislurm talks to it directly. There are no wrapper
-libraries, because the point is learning. C++ is used where it pays off:
-
-- RAII, so fds, cgroups and locks can't leak.
-- `std::` containers for the scheduler.
-- Strong types instead of `void*`.
-
-The one place to write C-style code is inside signal handlers
-(`signal-safety(7)`).
+- **C++20 on top of plain Linux interfaces.** Syscalls take `int` and `char*`,
+  so the code calls them directly. C++ is used for RAII (no leaked file
+  descriptors), standard containers, and strong types.
+- **Every component has a small, testable core.** The scheduler math is pure
+  functions with no I/O, so it can be tested in isolation.
+- **Signal handlers stay minimal.** They only set flags, following
+  `signal-safety(7)`.
