@@ -45,6 +45,12 @@ Your lab notebook. Answer in your own words, one or two lines each, and cite the
 - the socket is a file path (/tmp/minislurm.sock), so it only works on this machine
 - client gets "connect: No such file or directory" when the daemon is not running
 
+## M3 step 2: the controller keeps a job list in memory
+- the daemon owns the list; each mscli call is a short connection
+- SUBMIT <command> adds a PENDING job and returns its id
+- LIST prints every job; restarting the daemon empties the list (no disk yet)
+- single-threaded loop means no locks: one request is handled at a time
+
 #Date    #Learning
 20/11/26 I got to know first time what a fork is, nothing but a function that creates new process.
          Then I learned about fork() a syscall, thorugh which I can create a child process,

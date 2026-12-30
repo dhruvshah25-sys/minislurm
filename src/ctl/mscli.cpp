@@ -9,7 +9,14 @@
 constexpr const char* kSocketPath = "/tmp/minislurm.sock";
 
 int main(int argc, char** argv) {
-    if (argc < 2) { std::fprintf(stderr, "usage: mscli <command>\n"); return 2; }
+    if (argc < 2) { std::fprintf(stderr, "usage: mscli <command> [args...]\n"); return 2; }
+
+    std::string msg;
+    for (int i = 1; i < argc; ++i) {
+        if (i > 1) msg += ' ';
+        msg += argv[i];
+    }
+    msg += '\n';
 
     int fd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (fd < 0) { perror("socket"); return 1; }
@@ -22,15 +29,14 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    std::string msg = std::string(argv[1]) + "\n";
     (void)write(fd, msg.data(), msg.size());
 
-    char buf[256];
-    ssize_t n = read(fd, buf, sizeof(buf) - 1);
-    if (n > 0) {
-        buf[n] = '\0';
-        std::fputs(buf, stdout);
-    }
+    std::string reply;
+    char buf[1024];
+    ssize_t n;
+    while ((n = read(fd, buf, sizeof(buf))) > 0) reply.append(buf, static_cast<size_t>(n));
+    std::fputs(reply.c_str(), stdout);
+
     close(fd);
     return 0;
 }
